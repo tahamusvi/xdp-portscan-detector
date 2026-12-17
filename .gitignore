@@ -1,0 +1,14 @@
+# Build artifacts
+*.o
+/build/
+
+# Generated executables
+/xdp_prog_user
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+
+# System files
+.DS_Store
