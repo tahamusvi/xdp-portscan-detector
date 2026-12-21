@@ -2,6 +2,8 @@
 #include <bpf/bpf_helpers.h>
 #include <linux/if_ether.h>
 #include <bpf/bpf_endian.h>
+#include <linux/ip.h>
+#include <linux/in.h>
 
 /*
 struct ethhdr {
@@ -34,6 +36,15 @@ int xdp_monitor(struct xdp_md *ctx) {
 
     bpf_printk("IPv4 packet detected\n");
 
+    struct iphdr *ip = (struct iphdr *)(eth + 1);
+
+    if ((void *)(ip + 1) > data_end)
+        return XDP_PASS;
+
+    if (ip->protocol != IPPROTO_TCP)
+        return XDP_PASS;
+
+    bpf_printk("TCP packet detected\n");
 
 
     return XDP_PASS;
