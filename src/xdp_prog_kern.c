@@ -111,9 +111,6 @@ int xdp_monitor(struct xdp_md *ctx){
         return XDP_PASS;
     }
 
-    if ((void *)((char *)iph + ip_total_len) > data_end){
-        return XDP_PASS;
-    }
 
 
 
