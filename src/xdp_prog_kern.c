@@ -27,6 +27,11 @@ IPPROTO_TCP
 
 
 /*
+tcphdr
+*/
+#include <linux/tcp.h>
+
+/*
 struct xdp_md {
     __u32 data;
     __u32 data_end;
@@ -66,12 +71,60 @@ int xdp_monitor(struct xdp_md *ctx){
         return XDP_PASS;
     }
 
+    if (iph->version != 4){
+        return XDP_PASS;
+    }
+
+    __u16 frag = bpf_ntohs(iph->frag_off) & 0x3FFF;
+
+    if (frag != 0) {
+        return XDP_PASS;
+    }
+
+
 
     if (iph->protocol != IPPROTO_TCP){
         return XDP_PASS;
     }
 
     bpf_printk("this is tcp!");
+
+
+    if ((__u8)iph->ihl < 5){
+        return XDP_PASS;
+    }
+
+    __u32 ip_header_len = iph->ihl * 4;
+
+
+    struct tcphdr *tcp = (struct tcphdr *)((char *)iph + ip_header_len);
+
+    if ((void *)(tcp + 1) > data_end){
+        return XDP_PASS;
+    }
+
+
+
+    __u16 ip_total_len = bpf_ntohs(iph->tot_len);
+
+    if (ip_total_len < ip_header_len + sizeof(struct tcphdr)){
+        return XDP_PASS;
+    }
+
+    if ((void *)((char *)iph + ip_total_len) > data_end){
+        return XDP_PASS;
+    }
+
+
+
+    if ((tcp->syn==1) && (tcp->ack==0)){
+        bpf_printk("SYN packet detected!");
+
+        __u32 saddr = iph->saddr;
+        __u16 dest_port = bpf_ntohs(tcp->dest);
+
+        bpf_printk("port: %u",dest_port);
+    }
 
 
     return XDP_PASS;
