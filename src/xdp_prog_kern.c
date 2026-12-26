@@ -1,11 +1,38 @@
 #include <linux/bpf.h>
 #include <bpf/bpf_helpers.h>
-#include <linux/if_ether.h>
-#include <bpf/bpf_endian.h>
-#include <linux/ip.h>
-#include <linux/in.h>
 
 /*
+struct ethhdr *eth = data;
+*/
+#include <linux/if_ether.h>
+
+/*
+bpf_ntohs()
+*/
+#include <bpf/bpf_endian.h>
+
+
+/*
+struct iphdr
+*/
+#include <linux/ip.h>
+
+
+
+/*
+IPPROTO_TCP
+*/
+#include <linux/in.h>
+
+
+
+/*
+struct xdp_md {
+    __u32 data;
+    __u32 data_end;
+    // Other fields
+};
+
 struct ethhdr {
     unsigned char h_dest[6];
     unsigned char h_source[6];
@@ -13,38 +40,38 @@ struct ethhdr {
 };
 */
 
-/*
-IPv4 -> 0x0800
-IPv6 -> 0x86DD
-ARP -> 0x0806
-*/
-
 SEC("xdp")
-int xdp_monitor(struct xdp_md *ctx) {
-    void *data = (void *)(long)ctx->data;
-    void *data_end = (void *)(long)ctx->data_end;
+int xdp_monitor(struct xdp_md *ctx){
+    void *data = (void *) (long)ctx->data;
+    void *data_end = (void *) (long)ctx->data_end;
+
 
     struct ethhdr *eth = data;
-    if ((void *)(eth + 1) > data_end)
+
+    if ((void *)(eth + 1) > data_end){
         return XDP_PASS;
+    }
 
+    __u16 proto = bpf_ntohs(eth->h_proto);
 
-    __u16 h_proto = bpf_ntohs(eth->h_proto);
-
-    if (h_proto != ETH_P_IP)
+    if (proto != ETH_P_IP)
+    {
         return XDP_PASS;
+    }
 
-    bpf_printk("IPv4 packet detected\n");
 
-    struct iphdr *ip = (struct iphdr *)(eth + 1);
+    struct iphdr *iph = (struct iphdr *)(eth + 1);
 
-    if ((void *)(ip + 1) > data_end)
+    if ((void *)(iph + 1) > data_end){
         return XDP_PASS;
+    }
 
-    if (ip->protocol != IPPROTO_TCP)
+
+    if (iph->protocol != IPPROTO_TCP){
         return XDP_PASS;
+    }
 
-    bpf_printk("TCP packet detected\n");
+    bpf_printk("this is tcp!");
 
 
     return XDP_PASS;

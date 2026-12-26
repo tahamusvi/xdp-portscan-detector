@@ -47,3 +47,21 @@ sudo ethtool -S xspr-host | grep -i xdp
 - ip -details link show: مشاهده وضعیت اتصال
 - bpftool prog show: بررسی اطلاعات برنامه eBPF
 - ethtool -S: مشاهده شمارنده‌های اینترفیس
+
+
+
+struct student s;
+
+s.id = 100;
+s.age = 23;
+
+struct student *p = &s;
+
+&s ادرس ساختار
+s خوده دیتا
+(*p).age
+
+این سه تا معادل هستن
+s.age
+(*p).age
+p->age
