@@ -75,6 +75,12 @@ int main()
                         printf("IP: %s | SYN: %llu\n",
                             ip_str, (unsigned long long)rate);
                     }
+
+
+                    if((unsigned long long)rate > SYN_THRESHOLD){
+                        printf("[ALEEEEEEEERT] IP: %s | SYN: %llu\n",
+                            ip_str, (unsigned long long)rate);
+                    }
                     stats[index].previous_count = value;
                 }
 
