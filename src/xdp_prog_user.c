@@ -74,13 +74,16 @@ int main()
                     if (inet_ntop(AF_INET, &next_key, ip_str, sizeof(ip_str))) {
                         printf("IP: %s | SYN: %llu\n",
                             ip_str, (unsigned long long)rate);
+
+
+                        if(rate > SYN_THRESHOLD){
+                            printf("[ALEEEEEEEERT] IP: %s | SYN: %llu\n",
+                               ip_str, (unsigned long long)rate);
+                        }
                     }
 
 
-                    if((unsigned long long)rate > SYN_THRESHOLD){
-                        printf("[ALEEEEEEEERT] IP: %s | SYN: %llu\n",
-                            ip_str, (unsigned long long)rate);
-                    }
+                    
                     stats[index].previous_count = value;
                 }
 
