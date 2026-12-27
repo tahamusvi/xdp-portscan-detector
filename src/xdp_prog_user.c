@@ -2,6 +2,12 @@
 #include <bpf/bpf.h>
 #include <unistd.h>
 
+/*
+convert to ip 
+*/
+#include <arpa/inet.h>
+
+
 int main()
 {
     __u32 id = 309;
@@ -23,8 +29,11 @@ int main()
     if (bpf_map_get_next_key(map,NULL,&key) == 0){
         
         if (bpf_map_lookup_elem(map,&key,&value) == 0){
+            char ip_str[INET_ADDRSTRLEN];
+
+            inet_ntop(AF_INET, &key, ip_str, sizeof(ip_str));
             printf("IP: %u | SYN: %llu\n",
-                key, (unsigned long long)value);
+                ip_str, (unsigned long long)value);
         }
     }
 
