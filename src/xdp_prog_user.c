@@ -31,9 +31,10 @@ int main()
         if (bpf_map_lookup_elem(map,&key,&value) == 0){
             char ip_str[INET_ADDRSTRLEN];
 
-            inet_ntop(AF_INET, &key, ip_str, sizeof(ip_str));
-            printf("IP: %u | SYN: %llu\n",
-                ip_str, (unsigned long long)value);
+            if (inet_ntop(AF_INET, &key, ip_str, sizeof(ip_str))) {
+            printf("IP: %s | SYN: %llu\n",
+                   ip_str, (unsigned long long)value);
+            }
         }
     }
 
