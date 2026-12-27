@@ -8,7 +8,7 @@ convert to ip
 #include <arpa/inet.h>
 
 
-#define SYN_THRESHOLD 100
+#define SYN_THRESHOLD 10
 
 
 struct source_stats {
