@@ -8,6 +8,29 @@ convert to ip
 #include <arpa/inet.h>
 
 
+#define SYN_THRESHOLD 100
+
+
+struct source_stats {
+    __u32 ip;
+    __u64 previous_count;
+};
+
+struct source_stats stats[10000];
+int stats_count = 0;
+
+
+int find_source(__u32 ip)
+{
+    for (int i=0; i < stats_count; i++){
+        if (stats[i].ip == ip){
+            return i;
+        }
+    }
+    return -1;
+}
+
+
 int main()
 {
     __u32 id = 309;
@@ -20,7 +43,7 @@ int main()
 
     printf("Map FD: %d\n", map);
 
-
+    int first_scan = 1;
     while(1){
 
         __u32 key;
@@ -30,19 +53,39 @@ int main()
 
         
         while (bpf_map_get_next_key(map,current_key,&next_key) == 0){
+            int index = find_source(next_key);
 
-            if (bpf_map_lookup_elem(map,&next_key,&value) == 0){
-                char ip_str[INET_ADDRSTRLEN];
+            if (bpf_map_lookup_elem(map,&next_key,&value) == 0){            
 
-                if (inet_ntop(AF_INET, &next_key, ip_str, sizeof(ip_str))) {
-                printf("IP: %s | SYN: %llu\n",
-                    ip_str, (unsigned long long)value);
+                if (index < 0 && stats_count < 10000){
+                    index = stats_count;
+                    stats[index].ip = next_key;
+                    //old: stats[stats_count].previous_count = value;
+                    if (first_scan == 1) {
+                        stats[index].previous_count = value;
+                    } else {
+                        stats[index].previous_count = 0;
+                    }
+                    stats_count++;
                 }
+                if(index >= 0){
+                    __u64 rate = value - stats[index].previous_count;
+                    char ip_str[INET_ADDRSTRLEN];
+                    if (inet_ntop(AF_INET, &next_key, ip_str, sizeof(ip_str))) {
+                        printf("IP: %s | SYN: %llu\n",
+                            ip_str, (unsigned long long)rate);
+                    }
+                    stats[index].previous_count = value;
+                }
+
             }
+
+            
             key = next_key;
             current_key = &key;
         }
-
+        
+        first_scan = 0;
         printf("------------------------\n");
         sleep(1);
 
