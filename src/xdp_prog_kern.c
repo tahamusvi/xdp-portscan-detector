@@ -45,6 +45,15 @@ struct ethhdr {
 };
 */
 
+
+struct {
+    __uint(type, BPF_MAP_TYPE_HASH);
+    __uint(max_entries, 10000);
+    __type(key, __u32);
+    __type(value, __u64);
+} syn_counts SEC(".maps");
+
+
 SEC("xdp")
 int xdp_monitor(struct xdp_md *ctx){
     void *data = (void *) (long)ctx->data;
@@ -119,6 +128,17 @@ int xdp_monitor(struct xdp_md *ctx){
 
         __u32 saddr = iph->saddr;
         __u16 dest_port = bpf_ntohs(tcp->dest);
+
+        __u64 *count = bpf_map_lookup_elem(&syn_counts,&saddr);
+
+        if (count){
+            // *count += 1;
+            __sync_fetch_and_add(count, 1);
+        }
+        else{
+            __u64 value = 1;
+            bpf_map_update_elem(&syn_counts, &saddr, &value, BPF_NOEXIST);
+        }
 
         bpf_printk("port: %u",dest_port);
     }
