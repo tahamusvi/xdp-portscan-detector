@@ -14,6 +14,21 @@ int main()
 
     printf("Map FD: %d\n", map);
 
+
+    __u32 key;
+    __u64 value;
+
+    
+
+    if (bpf_map_get_next_key(map,NULL,&key) == 0){
+        
+        if (bpf_map_lookup_elem(map,&key,&value) == 0){
+            printf("IP: %u | SYN: %llu\n",
+                key, (unsigned long long)value);
+        }
+    }
+
+
     close(map);
 
     return 0;
