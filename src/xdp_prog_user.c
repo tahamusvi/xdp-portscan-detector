@@ -21,23 +21,31 @@ int main()
     printf("Map FD: %d\n", map);
 
 
-    __u32 key;
-    __u32 next_key;
-    __u64 value;
-    __u32 *current_key = NULL;
-    
-    while (bpf_map_get_next_key(map,current_key,&next_key) == 0){
+    while(1){
 
-        if (bpf_map_lookup_elem(map,&next_key,&value) == 0){
-            char ip_str[INET_ADDRSTRLEN];
+        __u32 key;
+        __u32 next_key;
+        __u64 value;
+        __u32 *current_key = NULL;
 
-            if (inet_ntop(AF_INET, &next_key, ip_str, sizeof(ip_str))) {
-            printf("IP: %s | SYN: %llu\n",
-                ip_str, (unsigned long long)value);
+        
+        while (bpf_map_get_next_key(map,current_key,&next_key) == 0){
+
+            if (bpf_map_lookup_elem(map,&next_key,&value) == 0){
+                char ip_str[INET_ADDRSTRLEN];
+
+                if (inet_ntop(AF_INET, &next_key, ip_str, sizeof(ip_str))) {
+                printf("IP: %s | SYN: %llu\n",
+                    ip_str, (unsigned long long)value);
+                }
             }
+            key = next_key;
+            current_key = &key;
         }
-        key = next_key;
-        current_key = &key;
+
+        printf("------------------------\n");
+        sleep(1);
+
     }
 
 
