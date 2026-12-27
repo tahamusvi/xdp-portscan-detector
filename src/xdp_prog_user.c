@@ -22,20 +22,22 @@ int main()
 
 
     __u32 key;
+    __u32 next_key;
     __u64 value;
-
+    __u32 *current_key = NULL;
     
+    while (bpf_map_get_next_key(map,current_key,&next_key) == 0){
 
-    if (bpf_map_get_next_key(map,NULL,&key) == 0){
-        
-        if (bpf_map_lookup_elem(map,&key,&value) == 0){
+        if (bpf_map_lookup_elem(map,&next_key,&value) == 0){
             char ip_str[INET_ADDRSTRLEN];
 
-            if (inet_ntop(AF_INET, &key, ip_str, sizeof(ip_str))) {
+            if (inet_ntop(AF_INET, &next_key, ip_str, sizeof(ip_str))) {
             printf("IP: %s | SYN: %llu\n",
-                   ip_str, (unsigned long long)value);
+                ip_str, (unsigned long long)value);
             }
         }
+        key = next_key;
+        current_key = &key;
     }
 
 
