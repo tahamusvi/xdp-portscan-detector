@@ -45,6 +45,19 @@ struct ethhdr {
 };
 */
 
+struct port_key {
+    __u32 saddr;
+    __u16 dest_port;
+    __u16 pad;
+};
+
+struct {
+    __uint(type, BPF_MAP_TYPE_HASH);
+    __uint(max_entries, 100000);
+    __type(key, struct port_key);
+    __type(value, __u64);
+} port_seen SEC(".maps");
+
 
 struct {
     __uint(type, BPF_MAP_TYPE_HASH);
@@ -52,6 +65,7 @@ struct {
     __type(key, __u32);
     __type(value, __u64);
 } syn_counts SEC(".maps");
+
 
 
 SEC("xdp")
@@ -124,12 +138,29 @@ int xdp_monitor(struct xdp_md *ctx){
 
 
     if ((tcp->syn==1) && (tcp->ack==0)){
+        __u64 now = bpf_ktime_get_ns();
+
         bpf_printk("SYN packet detected!");
+        
+
+
 
         __u32 saddr = iph->saddr;
         __u16 dest_port = bpf_ntohs(tcp->dest);
 
         __u64 *count = bpf_map_lookup_elem(&syn_counts,&saddr);
+
+        /* phase 2 - for port */
+        struct port_key pkey;
+
+        pkey.saddr = saddr;
+        pkey.dest_port = dest_port;
+        pkey.pad = 0;
+
+
+
+        bpf_map_update_elem(&port_seen, &pkey, &now, BPF_ANY);
+        /*   */
 
         if (count){
             // *count += 1;
