@@ -21,6 +21,7 @@ struct timespec {
 
 #define SYN_THRESHOLD 10
 #define WINDOW_NS (10ULL * 1000000000ULL)
+#define PORT_THRESHOLD 5
 
 struct port_key {
     __u32 saddr;
@@ -157,19 +158,42 @@ int main()
                 }
 
                 if (age < WINDOW_NS){
+                    int index = find_source(next_pkey.saddr);
+
+                    if(index >= 0){                        
+                        stats[index].distinct_ports++;
+                    }
 
                     if (inet_ntop(AF_INET, &next_pkey.saddr, ip_str, sizeof(ip_str))) {
-                        printf("IP: %s | PORT: %u | Last seen: %llu\n",
-                                ip_str,
-                                next_pkey.dest_port,
-                                (unsigned long long)last_seen);
-                        }
+                        // printf("IP: %s | PORT: %u | Last seen: %llu\n",
+                        //         ip_str,
+                        //         next_pkey.dest_port,
+                        //         (unsigned long long)last_seen);
+                        // }
                     }
                 }
 
 
             pkey = next_pkey;
             current_port_key = &pkey;
+        }
+
+
+        for (int i = 0; i < stats_count; i++) {
+            char ip_str[INET_ADDRSTRLEN];
+
+            if (inet_ntop(AF_INET, &stats[i].ip, ip_str, sizeof(ip_str))) {
+
+                printf("IP: %s | Distinct Ports: %u\n",
+                    ip_str,
+                    stats[i].distinct_ports);
+
+                if (stats[i].distinct_ports >= PORT_THRESHOLD) {
+                    printf("[PORT SCAN ALERT] IP: %s | Distinct Ports: %u\n",
+                        ip_str,
+                        stats[i].distinct_ports);
+                }
+            }
         }
         
         first_scan = 0;
