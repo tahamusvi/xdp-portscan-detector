@@ -8,7 +8,19 @@ convert to ip
 #include <arpa/inet.h>
 
 
+/*
+clock_gettime()
+get time
+
+struct timespec {
+    time_t tv_sec;
+    long tv_nsec;
+};
+*/
+#include <time.h>
+
 #define SYN_THRESHOLD 10
+#define WINDOW_NS (10ULL * 1000000000ULL)
 
 struct port_key {
     __u32 saddr;
@@ -33,6 +45,16 @@ int find_source(__u32 ip)
         }
     }
     return -1;
+}
+
+
+__u64 get_time_ns()
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    __u64 total_time = ts.tv_nsec;
+    total_time += ts.tv_sec * 1000000000ULL;
+    return total_time;
 }
 
 
@@ -72,19 +94,30 @@ int main()
         __u64 last_seen;
         struct port_key *current_port_key = NULL;
 
-
+        __u64 now = get_time_ns();
+        __u64 age;
         while (bpf_map_get_next_key(pmap, current_port_key, &next_pkey) == 0) {
 
             if (bpf_map_lookup_elem(pmap, &next_pkey, &last_seen) == 0) {
                 char ip_str[INET_ADDRSTRLEN];
+                // age = now - last_seen;
+                if (last_seen > now) {
+                    age = 0;
+                } else {
+                    age = now - last_seen;
+                }
+                
+                if (age < WINDOW_NS){
 
-                if (inet_ntop(AF_INET, &next_pkey.saddr, ip_str, sizeof(ip_str))) {
-                    printf("IP: %s | PORT: %u | Last seen: %llu\n",
-                            ip_str,
-                            next_pkey.dest_port,
-                            (unsigned long long)last_seen);
+                    if (inet_ntop(AF_INET, &next_pkey.saddr, ip_str, sizeof(ip_str))) {
+                        printf("IP: %s | PORT: %u | Last seen: %llu\n",
+                                ip_str,
+                                next_pkey.dest_port,
+                                (unsigned long long)last_seen);
+                        }
                     }
                 }
+
 
             pkey = next_pkey;
             current_port_key = &pkey;
