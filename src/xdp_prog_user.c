@@ -10,6 +10,11 @@ convert to ip
 
 #define SYN_THRESHOLD 10
 
+struct port_key {
+    __u32 saddr;
+    __u16 dest_port;
+    __u16 pad;
+};
 
 struct source_stats {
     __u32 ip;
@@ -33,11 +38,21 @@ int find_source(__u32 ip)
 
 int main()
 {
-    __u32 id = 309;
-    int map = bpf_map_get_fd_by_id(id);
+    // __u32 id = 309;
+    __u32 syn_id = 314;
+    __u32 port_id = 315;
+    int map = bpf_map_get_fd_by_id(syn_id);
+    int pmap= bpf_map_get_fd_by_id(port_id);
+
 
     if (map < 0) {
-        perror("Failed to open BPF map");
+        perror("Failed to open BPF SYN map");
+        return 1;
+    }
+
+    if (pmap < 0) {
+        close(map);
+        perror("Failed to open BPF PORT SEEN map");
         return 1;
     }
 
@@ -50,6 +65,30 @@ int main()
         __u32 next_key;
         __u64 value;
         __u32 *current_key = NULL;
+
+
+        struct port_key pkey;
+        struct port_key next_pkey;
+        __u64 last_seen;
+        struct port_key *current_port_key = NULL;
+
+
+        while (bpf_map_get_next_key(pmap, current_port_key, &next_pkey) == 0) {
+
+            if (bpf_map_lookup_elem(pmap, &next_pkey, &last_seen) == 0) {
+                char ip_str[INET_ADDRSTRLEN];
+
+                if (inet_ntop(AF_INET, &next_pkey.saddr, ip_str, sizeof(ip_str))) {
+                    printf("IP: %s | PORT: %u | Last seen: %llu\n",
+                            ip_str,
+                            next_pkey.dest_port,
+                            (unsigned long long)last_seen);
+                    }
+                }
+
+            pkey = next_pkey;
+            current_port_key = &pkey;
+        }
 
         
         while (bpf_map_get_next_key(map,current_key,&next_key) == 0){
@@ -102,6 +141,7 @@ int main()
 
 
     close(map);
+    close(pmap);
 
     return 0;
 }
