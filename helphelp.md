@@ -65,3 +65,34 @@ s خوده دیتا
 s.age
 (*p).age
 p->age
+
+
+
+
+
+
+
+sudo ip netns exec xspr nmap -sS -p 1-4 10.30.0.1
+
+
+sudo ip netns exec xspr nmap -sS -p 1-5 10.30.0.1
+
+
+sudo ip netns exec xspr nmap -sS -p 1-100 10.30.0.1
+
+
+
+sudo ip link set dev xspr-host xdp off
+
+
+ip -details link show xspr-host
+
+
+
+sudo ip link set dev xspr-host xdp obj xdp_prog_kern.o sec xdp
+
+
+sudo bpftool map show | grep -E 'syn_counts|port_seen'
+
+
+sudo ip -force link set dev xspr-host xdp obj xdp_prog_kern.o sec xdp
