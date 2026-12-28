@@ -96,3 +96,8 @@ sudo bpftool map show | grep -E 'syn_counts|port_seen'
 
 
 sudo ip -force link set dev xspr-host xdp obj xdp_prog_kern.o sec xdp
+
+
+
+sudo tcpdump -ni xspr-host 'tcp[tcpflags] & (tcp-syn|tcp-ack) == tcp-syn'
+sudo ethtool -S xspr-host | grep -i xdp
